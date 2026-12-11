@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Férias no Litoral 3D — Balneário Camboriú v4.0</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+  <!-- TELA DE ABERTURA E PERSONALIZAÇÃO DE AVATAR -->
+  <div id="start-screen" class="overlay-screen">
+    <div class="start-card">
+      <div class="badge-top">EDUCAÇÃO • CIDADANIA • SAÚDE • FINANÇAS — VERSÃO 4.0</div>
+      <h1>🏖️ Férias no Litoral 3D</h1>
+      <p class="subtitle">Colônia de Férias Educativa em <strong>Balneário Camboriú (3 Dias)</strong></p>
+
+      <div class="setup-grid">
+        <div class="setup-box">
+          <label for="player-name">Nome do(a) Aluno(a):</label>
+          <input type="text" id="player-name" placeholder="Ex.: Lucas, Mariana..." maxlength="24" />
+
+          <label>Gênero do Avatar:</label>
+          <div class="btn-group" id="gender-group">
+            <button type="button" class="choice-btn active" data-gender="M">👦 Masculino</button>
+            <button type="button" class="choice-btn" data-gender="F">👧 Feminino</button>
+          </div>
+
+          <label>Estilo do Avatar (6 opções):</label>
+          <div class="style-grid" id="style-group">
+            <button type="button" class="choice-btn active" data-style="jogador">⚽ Jogador</button>
+            <button type="button" class="choice-btn" data-style="cowboy">🤠 Cowboy</button>
+            <button type="button" class="choice-btn" data-style="certinho">🤓 Certinho</button>
+            <button type="button" class="choice-btn" data-style="maloqueiro">🧢 Maloqueiro</button>
+            <button type="button" class="choice-btn" data-style="gordinho">🍔 Gordinho</button>
+            <button type="button" class="choice-btn" data-style="alto">🦒 Alto</button>
+          </div>
+
+          <label>Cor Principal da Roupa:</label>
+          <div class="color-row" id="color-group">
+            <button type="button" class="color-dot active" data-color="#0284c7" style="background:#0284c7"></button>
+            <button type="button" class="color-dot" data-color="#16a34a" style="background:#16a34a"></button>
+            <button type="button" class="color-dot" data-color="#dc2626" style="background:#dc2626"></button>
+            <button type="button" class="color-dot" data-color="#f59e0b" style="background:#f59e0b"></button>
+            <button type="button" class="color-dot" data-color="#7c3aed" style="background:#7c3aed"></button>
+            <button type="button" class="color-dot" data-color="#ec4899" style="background:#ec4899"></button>
+          </div>
+        </div>
+
+        <div class="setup-box rules-summary">
+          <h3>📋 Regras da Colônia de Férias BC</h3>
+          <ul>
+            <li><strong>Orçamento Inicial:</strong> R$ 3.500,00 para 3 dias completos.</li>
+            <li><strong>Cronograma Diário:</strong> Café da manhã, até <strong>3 atividades/dia</strong> (mínimo <strong>1 gratuita</strong>), fazer <strong>1 amigo</strong>, almoçar no horário e dormir na cama.</li>
+            <li><strong>Saúde & Prevenção:</strong> Comer a cada 4h, hidratar-se, passar protetor solar (08h–17h) e usar sanitário/duchas.</li>
+            <li><strong>Trânsito & Cidadania:</strong> Atravesse nas faixas! Cuidado com chuva/tempestades, ETs de BC e crianças perdidas.</li>
+            <li><strong>Controles:</strong> <code>W A S D</code> (movimento relativo à câmera), <code>Setas</code> (girar câmera), <code>Espaço</code> (chutar/pular), <code>E</code> (interagir).</li>
+          </ul>
+          <button id="btn-start-game" class="primary-cta">🚀 Iniciar Viagem para Balneário Camboriú</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANVAS 3D PRINCIPAL -->
+  <div id="canvas-container"></div>
+
+  <!-- HUD SUPERIOR -->
+  <header id="top-hud" class="hidden">
+    <div class="hud-pill day-pill">
+      <span id="hud-day">Dia 1/3</span>
+      <span id="hud-clock">07:00</span>
+      <span id="hud-weather">☀️ Sol</span>
+    </div>
+
+    <div class="hud-pill money-pill">
+      <span>💰 Saldo:</span>
+      <strong id="hud-money">R$ 3.500,00</strong>
+    </div>
+
+    <div class="stats-bars">
+      <div class="stat-item" title="Saúde Geral">
+        <span>❤️ Saúde</span>
+        <div class="bar"><div id="bar-health" style="width:100%"></div></div>
+        <b id="val-health">100</b>
+      </div>
+      <div class="stat-item" title="Hidratação">
+        <span>💧 Água</span>
+        <div class="bar"><div id="bar-hydration" style="width:85%"></div></div>
+        <b id="val-hydration">85</b>
+      </div>
+      <div class="stat-item" title="Alimentação (comer de 4 em 4h)">
+        <span>🍽️ Fome</span>
+        <div class="bar"><div id="bar-hunger" style="width:80%"></div></div>
+        <b id="val-hunger">80</b>
+      </div>
+      <div class="stat-item" title="Vontade de ir ao banheiro">
+        <span>🚻 Banheiro</span>
+        <div class="bar"><div id="bar-bladder" style="width:90%"></div></div>
+        <b id="val-bladder">90</b>
+      </div>
+      <div class="stat-item" title="Proteção Solar (08h-17h)">
+        <span>🧴 Protetor</span>
+        <div class="bar"><div id="bar-sunscreen" style="width:0%"></div></div>
+        <b id="val-sunscreen">0h</b>
+      </div>
+      <div class="stat-item" title="Satisfação & Diversão">
+        <span>😄 Humor</span>
+        <div class="bar"><div id="bar-mood" style="width:80%"></div></div>
+        <b id="val-mood">80</b>
+      </div>
+      <div class="stat-item" title="Pontuação de Cidadania & Trânsito">
+        <span>🏅 Cidadania</span>
+        <div class="bar"><div id="bar-citizenship" style="width:100%"></div></div>
+        <b id="val-citizenship">100</b>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button id="btn-toggle-audio" class="icon-btn" title="Ligar/Desligar Som Ambiente">🔊</button>
+      <button id="btn-open-cooler" class="icon-btn" title="Abrir Mochila / Cooler">🎒 Cooler</button>
+      <button id="btn-report" class="icon-btn" title="Ver Relatório do Aluno">📊 Boletim</button>
+    </div>
+  </header>
+
+  <!-- BANNER DE DESAFIO RELÂMPAGO CRONOMETRADO / ALERTA DE EMERGÊNCIA -->
+  <div id="challenge-banner" class="hidden">
+    <div class="challenge-icon" id="challenge-icon">⚠️</div>
+    <div class="challenge-body">
+      <div class="challenge-title" id="challenge-title">Desafio Relâmpago!</div>
+      <div class="challenge-desc" id="challenge-desc">Hidrate-se antes que o tempo acabe!</div>
+    </div>
+    <div class="challenge-timer" id="challenge-timer">00:45</div>
+    <button id="btn-challenge-quick" class="quick-resolve-btn hidden">💧 Usar Água do Cooler</button>
+  </div>
+
+  <!-- PAINEL LATERAL: CRONOGRAMA DA COLÔNIA DE FÉRIAS + PROGRESSO ORLA -->
+  <aside id="schedule-panel" class="hidden">
+    <div class="panel-header">
+      <h3>📅 Cronograma Colônia BC</h3>
+      <span id="colony-badge" class="tag-colony">Monitor Ativo</span>
+    </div>
+    <p id="colony-tip" class="colony-tip">☀️ Bom dia! Tome café da manhã e escolha até 3 atividades (pelo menos 1 gratuita!).</p>
+
+    <ul id="checklist-items" class="checklist">
+      <li id="chk-breakfast">⬜ Café da Manhã (07:00–09:30)</li>
+      <li id="chk-act1">⬜ Atividade 1 do Dia</li>
+      <li id="chk-act2">⬜ Atividade 2 do Dia</li>
+      <li id="chk-act3">⬜ Atividade 3 do Dia</li>
+      <li id="chk-free">⬜ Incluir 1 Atividade Gratuita</li>
+      <li id="chk-friend">⬜ Fazer 1 Novo Amigo</li>
+      <li id="chk-lunch">⬜ Almoçar no Horário (11:30–14:30)</li>
+      <li id="chk-sleep">⬜ Dormir na Cama da Hospedagem</li>
+    </ul>
+
+    <div class="orla-walk-box">
+      <div class="orla-row">
+        <span>🏖️ Caminhada Toda Orla:</span>
+        <strong id="orla-pct">0%</strong>
+      </div>
+      <div class="bar"><div id="bar-orla" style="width:0%"></div></div>
+      <div id="medals-list" class="medals-row"></div>
+    </div>
+
+    <!-- MINI-PLAYER DO FONE DE OUVIDO -->
+    <div id="headphone-player" class="player-box hidden">
+      <div class="player-top">
+        <span>🎧 Fone BC (Cidadania Sonora)</span>
+        <button id="btn-toggle-music" class="mini-btn">▶️ Tocar</button>
+      </div>
+      <select id="music-track-select">
+        <option value="sunset">🌴 Sunset Beach House (Moderna)</option>
+        <option value="popverao">🎶 Pop Verão / Funk Melódico</option>
+        <option value="chill">🌊 Chill Vibes Maré</option>
+      </select>
+    </div>
+  </aside>
+
+  <!-- PROMPT DE INTERAÇÃO PRÓXIMO A LOCAIS / NPCS -->
+  <div id="interact-prompt" class="hidden">
+    <span id="interact-text">Pressione [E] ou clique para interagir</span>
+    <button id="btn-interact-action">Interagir</button>
+  </div>
+
+  <!-- MODAL DE INTERAÇÃO / LOJAS / ATIVIDADES / MOCHILA -->
+  <div id="action-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">Local</h2>
+        <button id="btn-close-modal" class="close-btn">✖</button>
+      </div>
+      <p id="modal-subtitle" class="modal-sub"></p>
+      <div id="modal-options" class="modal-options-grid"></div>
+    </div>
+  </div>
+
+  <!-- CONTROLES RÁPIDOS INFERIORES -->
+  <footer id="bottom-bar" class="hidden">
+    <div class="quick-actions">
+      <button id="btn-make-friend" class="action-chip">🤝 Fazer Amigo</button>
+      <button id="btn-collect-shells" class="action-chip">🐚 Colher Conchinhas (Grátis)</button>
+      <button id="btn-kick-ball" class="action-chip">⚽ Chutar Bola (Arena)</button>
+      <button id="btn-loud-speaker" class="action-chip warn-chip" title="Testar caixa de som sem fone">📢 Som Alto sem Fone</button>
+      <button id="btn-dismount" class="action-chip hidden">🛴 Descer do Patinete</button>
+    </div>
+    <div class="controls-hint">
+      <code>WASD</code> Andar • <code>Setas</code> Girar Câmera • <code>E</code> Entrar/Interagir • <code>Espaço</code> Chutar/Pular
+    </div>
+  </footer>
+
+  <!-- NOTIFICAÇÃO TOAST -->
+  <div id="toast-container"></div>
+
+  <script src="config.js"></script>
+  <script src="audio.js"></script>
+  <script src="world3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
